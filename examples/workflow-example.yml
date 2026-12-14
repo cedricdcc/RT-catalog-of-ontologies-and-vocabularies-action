@@ -18,7 +18,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build RT Catalog & Open w3id.org PR
         id: rt
@@ -43,7 +43,7 @@ jobs:
   # build-and-push-gh-pages:
   #   runs-on: ubuntu-latest
   #   steps:
-  #     - uses: actions/checkout@v4
+  #     - uses: actions/checkout@v7
   #     - uses: cedricdcc/RT-catalog-of-ontologies-and-vocabularies-action@v0.1.0
   #       with:
   #         w3id_prefix: my-org/marine
