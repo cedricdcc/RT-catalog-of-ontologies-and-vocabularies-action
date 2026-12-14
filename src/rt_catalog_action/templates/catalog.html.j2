@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ state.title }}</title>
+  <link rel="linkset" type="application/linkset+json" href="{{ pid_root }}/collection.linkset.json" />
+  <link rel="describedby" type="text/turtle" href="{{ pid_root }}/catalog.ttl" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #0369a1;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --border: #334155;
+        --accent: #38bdf8;
+      }
+    }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 960px;
+      margin: 2rem auto;
+      padding: 0 1.25rem;
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    h1 { margin: 0 0 0.4rem; }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+    .links-bar { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.75rem; }
+    .pill {
+      display: inline-block;
+      padding: 0.25rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      text-decoration: none;
+      color: var(--accent);
+      font-size: 0.85rem;
+      background: var(--card);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .card h2 { margin: 0 0 0.35rem; font-size: 1.2rem; }
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      padding: 0.1rem 0.5rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      margin-left: 0.5rem;
+      color: var(--muted);
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border); }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{{ state.title }}</h1>
+    {% if state.description %}
+    <p>{{ state.description }}</p>
+    {% endif %}
+    <p class="muted">PID Namespace: <code>{{ pid_root }}/</code> | Updated: {{ state.updated_at }}</p>
+    <div class="links-bar">
+      <a class="pill" href="{{ pid_root }}/catalog.ttl">DCAT Catalog (Turtle)</a>
+      <a class="pill" href="{{ pid_root }}/catalog.jsonld">DCAT Catalog (JSON-LD)</a>
+      <a class="pill" href="{{ pid_root }}/catalog.rdf">DCAT Catalog (RDF/XML)</a>
+      <a class="pill" href="{{ pid_root }}/collection.linkset.json">Collection Linkset (RFC 9264)</a>
+      {% if publish_api_catalog %}
+      <a class="pill" href="{{ pid_root }}/.well-known/api-catalog">API Catalog (RFC 9727)</a>
+      {% endif %}
+      <a class="pill" href="{{ pid_root }}/sitemap.xml">Sitemap (ResourceSync)</a>
+    </div>
+  </header>
+
+  <main>
+    {% for res in resources %}
+    {% set latest = res.latest_record() %}
+    <section class="card" id="{{ res.id }}">
+      <h2>
+        <a href="{{ pid_root }}/{{ res.id }}">{{ latest.title if latest and latest.title else res.id }}</a>
+        <span class="badge">latest: {{ res.latest_version }}</span>
+        <span class="badge">{{ res.status }}</span>
+      </h2>
+      {% if latest and latest.description %}
+      <p>{{ latest.description }}</p>
+      {% endif %}
+      <p class="muted">
+        Series Linkset: <a href="{{ pid_root }}/{{ res.id }}/linkset.json">{{ res.id }}/linkset.json</a>
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Version</th>
+            <th>Issued</th>
+            <th>Representations</th>
+            <th>Linkset</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ver in res.versions | reverse %}
+          <tr>
+            <td><a href="{{ pid_root }}/{{ res.id }}/{{ ver.version }}">{{ ver.version }}</a></td>
+            <td>{{ ver.issued }}</td>
+            <td>
+              {% for mt, fname in ver.formats | dictsort %}
+              <a href="{{ pid_root }}/{{ res.id }}/{{ ver.version }}/{{ fname }}">{{ fname }}</a>{% if not loop.last %}, {% endif %}
+              {% endfor %}
+            </td>
+            <td><a href="{{ pid_root }}/{{ res.id }}/{{ ver.version }}/linkset.json">linkset.json</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endfor %}
+  </main>
+</body>
+</html>

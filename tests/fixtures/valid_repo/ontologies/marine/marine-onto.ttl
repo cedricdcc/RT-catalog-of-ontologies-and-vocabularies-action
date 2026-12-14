@@ -1,0 +1,13 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://w3id.org/my-org/marine/marine-onto> a owl:Ontology ;
+    dct:title "Marine Observation Ontology"@en ;
+    dct:description "Core classes and properties for marine observations."@en ;
+    dct:license <https://creativecommons.org/licenses/by/4.0/> ;
+    dct:creator <https://orcid.org/0000-0001-6387-5988> ;
+    owl:versionInfo "1.0.0" .
+
+<https://w3id.org/my-org/marine/marine-onto#Observation> a owl:Class ;
+    rdfs:label "Marine Observation"@en .

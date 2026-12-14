@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rt-catalog-action"
+version = "0.1.0"
+description = "GitHub Action for Radical Transparency linksets, DCAT v3 catalogs, ResourceSync sitemaps, and w3id.org nginx configuration."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = [
+    "rdflib>=7.0.0",
+    "PyYAML>=6.0",
+    "Jinja2>=3.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+rt-catalog-action = "rt_catalog_action.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+rt_catalog_action = ["templates/*.j2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

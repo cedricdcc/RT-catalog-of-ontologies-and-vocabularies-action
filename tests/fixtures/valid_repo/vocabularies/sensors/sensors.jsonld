@@ -1,0 +1,10 @@
+{
+  "@context": {
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "dct": "http://purl.org/dc/terms/"
+  },
+  "@id": "https://w3id.org/my-org/marine/sensor-vocab",
+  "@type": "skos:ConceptScheme",
+  "dct:title": "Marine Sensor Vocabulary",
+  "dct:description": "Controlled vocabulary of marine sensor types."
+}

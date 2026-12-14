@@ -1,0 +1,24 @@
+collection:
+  title: "Marine Semantic Artefacts"
+  description: "Versioned ontologies and vocabularies published with Radical Transparency linksets and DCAT v3 metadata."
+  publish_api_catalog: true
+
+resources:
+  - id: marine-onto
+    source_dir: ontologies/marine
+    version_source: owl:versionInfo
+    default_format: text/turtle
+    auto_transcode: true
+    profiles:
+      - https://w3id.org/mod/profile/owl-ontology
+    describedby: https://my-org.github.io/vocab-repo/marine-onto/1.2.0/marine-onto.html
+    release_doi: https://doi.org/10.5281/zenodo.1234567
+    status: active
+
+  - id: sensor-vocab
+    source_dir: vocabularies/sensors
+    version_source: "0.4.0"
+    default_format: application/ld+json
+    profiles:
+      - https://www.w3.org/2004/02/skos/core
+    status: active

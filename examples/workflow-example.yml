@@ -1,0 +1,54 @@
+name: Publish Ontologies & RT Catalog
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  # Option A: Modern GitHub Pages (actions/deploy-pages) + url-based previous version store + w3id.org PR
+  build-and-deploy-pages:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build RT Catalog & Open w3id.org PR
+        id: rt
+        uses: cedricdcc/RT-catalog-of-ontologies-and-vocabularies-action@v0.1.0
+        with:
+          w3id_prefix: my-org/marine
+          artifact_base_url: https://my-org.github.io/vocab-repo
+          previous_version_source: url
+          auto_transcode: "true"
+          linkset_formats: both
+          w3id_repo_token: ${{ secrets.W3ID_APP_TOKEN }}
+          w3id_update_mode: pr
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ steps.rt.outputs.dist_dir }}
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  # Option B: Branch-based gh-pages publishing in one step
+  # build-and-push-gh-pages:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: cedricdcc/RT-catalog-of-ontologies-and-vocabularies-action@v0.1.0
+  #       with:
+  #         w3id_prefix: my-org/marine
+  #         artifact_base_url: https://my-org.github.io/vocab-repo
+  #         previous_version_source: gh-pages
+  #         publish_gh_pages: "true"
+  #         w3id_repo_token: ${{ secrets.W3ID_APP_TOKEN }}
+  #         w3id_update_mode: pr

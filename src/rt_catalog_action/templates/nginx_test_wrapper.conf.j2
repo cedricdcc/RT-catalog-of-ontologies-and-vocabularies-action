@@ -1,0 +1,36 @@
+worker_processes 1;
+events {
+    worker_connections 64;
+}
+
+http {
+    default_type application/octet-stream;
+
+    types {
+        application/linkset+json  linkset.json;
+        application/linkset       linkset;
+        text/turtle               ttl;
+        application/ld+json       jsonld;
+        application/rdf+xml       rdf owl;
+        application/n-triples     nt;
+        text/html                 html htm;
+        application/xml           xml;
+        application/json          json;
+    }
+
+    map $http_accept $negotiated_ext {
+        default                     ".html";
+        "~*text/turtle"             ".ttl";
+        "~*application/ld\+json"    ".jsonld";
+        "~*application/rdf\+xml"    ".rdf";
+        "~*application/n-triples"   ".nt";
+        "~*application/linkset\+json" ".linkset.json";
+        "~*application/linkset"     ".linkset";
+    }
+
+    server {
+        listen 8080;
+        server_name localhost;
+        include {{ included_conf_path }};
+    }
+}

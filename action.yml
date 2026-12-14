@@ -1,0 +1,192 @@
+name: "RT Catalog of Ontologies & Vocabularies"
+description: "Build versioned ontologies/vocabularies with Radical Transparency linksets (RFC 9264), DCAT v3 catalogs, ResourceSync sitemaps, and w3id.org nginx configuration."
+author: "Radical Transparency Network"
+
+branding:
+  icon: "book-open"
+  color: "blue"
+
+inputs:
+  w3id_prefix:
+    description: "Base path segment under pid_base_url (e.g., my-org/marine)."
+    required: true
+  artifact_base_url:
+    description: "Public base URL where packaged artifacts are hosted (e.g., https://my-org.github.io/vocab-repo)."
+    required: true
+  pid_base_url:
+    description: "Persistent identifier base URL (default: https://w3id.org)."
+    required: false
+    default: "https://w3id.org"
+  manifest_path:
+    description: "Path to .rt-manifest.yaml relative to source_root (falls back to auto-discovery if absent)."
+    required: false
+    default: ".rt-manifest.yaml"
+  source_root:
+    description: "Repository root directory to scan for ontologies and vocabularies."
+    required: false
+    default: "."
+  auto_transcode:
+    description: "Whether to auto-generate missing RDF serializations from the primary RDF file."
+    required: false
+    default: "false"
+  transcode_formats:
+    description: "Comma-separated RDF formats to generate when auto_transcode is true (e.g., ttl,jsonld,rdf)."
+    required: false
+    default: "ttl,jsonld,rdf"
+  linkset_formats:
+    description: "Linkset output format: json, txt, or both."
+    required: false
+    default: "json"
+  publish_api_catalog:
+    description: "Whether to emit RFC 9727 /.well-known/api-catalog."
+    required: false
+    default: "true"
+  previous_version_source:
+    description: "Where to fetch prior versions: gh-pages, github-release, url, local, or none."
+    required: false
+    default: "gh-pages"
+  previous_version_local_dir:
+    description: "Local directory containing prior build when previous_version_source is local."
+    required: false
+    default: ""
+  allow_overwrite:
+    description: "Allow overwriting an existing version when its content hash differs (default: false)."
+    required: false
+    default: "false"
+  output_dir:
+    description: "Directory where the merged catalog, linksets, sitemaps, and nginx config are written."
+    required: false
+    default: "dist"
+  nginx_conf_dir:
+    description: "Target directory inside the w3id.org repository for the generated per-repo .conf file."
+    required: false
+    default: "conf.d/repos"
+  nginx_resolver:
+    description: "Nginx resolver directive for variable-based proxy_pass upstreams."
+    required: false
+    default: "1.1.1.1 8.8.8.8 valid=300s"
+  validate_nginx:
+    description: "Run nginx -t validation via local nginx or Docker nginx:alpine when available."
+    required: false
+    default: "true"
+  w3id_repo_owner:
+    description: "GitHub owner/org of the w3id.org repository (defaults to current repository owner)."
+    required: false
+    default: ""
+  w3id_repo_name:
+    description: "Name of the w3id.org repository in the organization."
+    required: false
+    default: "w3id.org"
+  w3id_repo_token:
+    description: "GitHub App token or PAT with contents:write and pull_requests:write on the w3id.org repository."
+    required: false
+    default: ""
+  w3id_update_mode:
+    description: "How to publish nginx config to w3id.org: pr, push, or artifact-only."
+    required: false
+    default: "pr"
+  publish_gh_pages:
+    description: "Push the built output_dir to the gh-pages branch."
+    required: false
+    default: "false"
+  gh_pages_branch:
+    description: "Branch name used for branch-based GitHub Pages publishing and state lookup."
+    required: false
+    default: "gh-pages"
+  publish_release_archive:
+    description: "Package output_dir into rt-catalog-bundle.tar.gz and upload to a GitHub Release."
+    required: false
+    default: "false"
+  release_tag:
+    description: "Release tag used when previous_version_source or publish_release_archive uses github-release."
+    required: false
+    default: "rt-catalog-latest"
+  github_token:
+    description: "GitHub token used for source repository publishing or release fetching."
+    required: false
+    default: "${{ github.token }}"
+  git_tag:
+    description: "Explicit git tag fallback for version resolution."
+    required: false
+    default: ""
+  upload_artifact:
+    description: "Upload output_dir as a GitHub Actions workflow artifact."
+    required: false
+    default: "true"
+  artifact_name:
+    description: "Name of the uploaded workflow artifact."
+    required: false
+    default: "rt-catalog-bundle"
+
+outputs:
+  dist_dir:
+    description: "Path to the built distribution directory."
+    value: ${{ steps.build.outputs.dist_dir }}
+  nginx_conf_path:
+    description: "Path to the generated per-repo nginx configuration snippet."
+    value: ${{ steps.build.outputs.nginx_conf_path }}
+  w3id_status:
+    description: "Outcome of publishing to w3id.org (pr-created, pr-updated, pushed, unchanged, artifact-only)."
+    value: ${{ steps.build.outputs.w3id_status }}
+  w3id_pr_url:
+    description: "URL of the created or updated Pull Request in w3id.org, if applicable."
+    value: ${{ steps.build.outputs.w3id_pr_url }}
+  resources_json:
+    description: "JSON summary of discovered resources and all published versions."
+    value: ${{ steps.build.outputs.resources_json }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install RT Catalog Action in isolated venv
+      shell: bash
+      run: |
+        python -m venv "${RUNNER_TEMP}/rt-catalog-venv"
+        "${RUNNER_TEMP}/rt-catalog-venv/bin/python" -m pip install --upgrade pip
+        "${RUNNER_TEMP}/rt-catalog-venv/bin/python" -m pip install "${GITHUB_ACTION_PATH}"
+
+    - name: Build RT Catalog, Linksets, Sitemaps & Nginx Config
+      id: build
+      shell: bash
+      env:
+        INPUT_W3ID_PREFIX: ${{ inputs.w3id_prefix }}
+        INPUT_ARTIFACT_BASE_URL: ${{ inputs.artifact_base_url }}
+        INPUT_PID_BASE_URL: ${{ inputs.pid_base_url }}
+        INPUT_MANIFEST_PATH: ${{ inputs.manifest_path }}
+        INPUT_SOURCE_ROOT: ${{ inputs.source_root }}
+        INPUT_AUTO_TRANSCODE: ${{ inputs.auto_transcode }}
+        INPUT_TRANSCODE_FORMATS: ${{ inputs.transcode_formats }}
+        INPUT_LINKSET_FORMATS: ${{ inputs.linkset_formats }}
+        INPUT_PUBLISH_API_CATALOG: ${{ inputs.publish_api_catalog }}
+        INPUT_PREVIOUS_VERSION_SOURCE: ${{ inputs.previous_version_source }}
+        INPUT_PREVIOUS_VERSION_LOCAL_DIR: ${{ inputs.previous_version_local_dir }}
+        INPUT_ALLOW_OVERWRITE: ${{ inputs.allow_overwrite }}
+        INPUT_OUTPUT_DIR: ${{ inputs.output_dir }}
+        INPUT_NGINX_CONF_DIR: ${{ inputs.nginx_conf_dir }}
+        INPUT_NGINX_RESOLVER: ${{ inputs.nginx_resolver }}
+        INPUT_VALIDATE_NGINX: ${{ inputs.validate_nginx }}
+        INPUT_W3ID_REPO_OWNER: ${{ inputs.w3id_repo_owner }}
+        INPUT_W3ID_REPO_NAME: ${{ inputs.w3id_repo_name }}
+        INPUT_W3ID_REPO_TOKEN: ${{ inputs.w3id_repo_token }}
+        INPUT_W3ID_UPDATE_MODE: ${{ inputs.w3id_update_mode }}
+        INPUT_PUBLISH_GH_PAGES: ${{ inputs.publish_gh_pages }}
+        INPUT_GH_PAGES_BRANCH: ${{ inputs.gh_pages_branch }}
+        INPUT_PUBLISH_RELEASE_ARCHIVE: ${{ inputs.publish_release_archive }}
+        INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+        INPUT_GITHUB_TOKEN: ${{ inputs.github_token }}
+        INPUT_GIT_TAG: ${{ inputs.git_tag }}
+      run: |
+        "${RUNNER_TEMP}/rt-catalog-venv/bin/rt-catalog-action"
+
+    - name: Upload RT Catalog Bundle Artifact
+      if: inputs.upload_artifact == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact_name }}
+        path: ${{ steps.build.outputs.dist_dir }}
+        if-no-files-found: error
