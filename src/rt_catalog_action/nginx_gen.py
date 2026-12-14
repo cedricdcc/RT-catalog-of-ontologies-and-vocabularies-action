@@ -118,11 +118,15 @@ def validate_nginx_conf(conf_text: str) -> tuple[bool, str]:
         nginx_bin = shutil.which("nginx")
         if nginx_bin:
             wrapper_conf.write_text(
-                wrapper_tmpl.render(included_conf_path=repo_conf.as_posix()),
+                wrapper_tmpl.render(
+                    included_conf_path=repo_conf.as_posix(),
+                    pid_path=(tmp_path / "nginx.pid").as_posix(),
+                    temp_dir=tmp_path.as_posix(),
+                ),
                 encoding="utf-8",
             )
             proc = subprocess.run(
-                [nginx_bin, "-t", "-c", str(wrapper_conf)],
+                [nginx_bin, "-t", "-p", tmp_path.as_posix(), "-c", str(wrapper_conf)],
                 capture_output=True,
                 text=True,
             )
@@ -142,7 +146,11 @@ def validate_nginx_conf(conf_text: str) -> tuple[bool, str]:
             )
             if info_proc.returncode == 0:
                 wrapper_conf.write_text(
-                    wrapper_tmpl.render(included_conf_path="/etc/nginx/conf.d/repo.conf"),
+                    wrapper_tmpl.render(
+                        included_conf_path="/etc/nginx/conf.d/repo.conf",
+                        pid_path="/tmp/nginx.pid",
+                        temp_dir="/tmp",
+                    ),
                     encoding="utf-8",
                 )
                 mount_spec = f"{tmp_path.resolve()}:/etc/nginx/conf.d:ro"

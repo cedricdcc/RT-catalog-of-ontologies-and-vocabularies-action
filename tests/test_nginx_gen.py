@@ -95,3 +95,48 @@ def test_nginx_syntax_validation_with_docker_if_running() -> None:
     else:
         assert validated is False
         assert "skipped" in msg
+
+
+def test_validate_nginx_conf_uses_writable_temp_paths_for_local_nginx(monkeypatch) -> None:
+    cfg = BuildConfig(
+        w3id_prefix="my-org/marine",
+        artifact_base_url="https://my-org.github.io/vocab-repo",
+    )
+    conf = render_nginx_conf(_sample_state(), cfg)
+
+    captured: dict[str, object] = {}
+
+    def fake_which(name: str) -> str | None:
+        return "/usr/sbin/nginx" if name == "nginx" else None
+
+    def fake_run(cmd: list[str], capture_output: bool, text: bool) -> subprocess.CompletedProcess[str]:
+        captured["cmd"] = cmd
+        wrapper_path = Path(cmd[cmd.index("-c") + 1])
+        captured["wrapper_conf"] = wrapper_path.read_text(encoding="utf-8")
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="syntax is ok\n")
+
+    monkeypatch.setattr(shutil, "which", fake_which)
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    validated, msg = validate_nginx_conf(conf)
+    assert validated is True
+    assert "syntax is ok" in msg
+
+    cmd = captured["cmd"]
+    assert isinstance(cmd, list)
+    assert cmd[:3] == ["/usr/sbin/nginx", "-t", "-p"]
+    prefix_dir = Path(cmd[3]).as_posix()
+    assert cmd[4] == "-c"
+
+    wrapper_conf = str(captured["wrapper_conf"])
+    assert f'pid "{prefix_dir}/nginx.pid";' in wrapper_conf
+    assert "error_log stderr;" in wrapper_conf
+    assert "access_log off;" in wrapper_conf
+    for temp_directive in (
+        "client_body_temp_path",
+        "proxy_temp_path",
+        "fastcgi_temp_path",
+        "uwsgi_temp_path",
+        "scgi_temp_path",
+    ):
+        assert f'{temp_directive} "{prefix_dir}/' in wrapper_conf
